@@ -166,7 +166,12 @@ gen(std::ostream &os, const rpc_struct &s)
     os << endl;
 
   for (auto &d : s.decls)
-    os << nl << decl_type(d) << ' ' << d.id << "{};";
+    // NB: we would like to in-class-initialize with a list-init
+    // like `bar_t foo{};`, but this trips up msvc which does not see
+    // list-init in this context as a call to a default constructor.
+    // So we use guaranteed-copy-elided functional-cast-init like
+    // `bar_t foo = bar_t();`
+    os << nl << decl_type(d) << ' ' << d.id << " = " << decl_type(d) << "();";
   os << endl
      << nl << s.id << "() = default;"
      << nl << "template<";
